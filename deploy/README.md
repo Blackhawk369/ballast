@@ -74,6 +74,27 @@ compose stack, TLS issuance and the console image have not been run end to end.
   second copy running.
 - `docker-compose.yml` at the repo root is the local development stack, not this one.
 
+### Container hardening and resource limits
+
+Every Node service in `deploy/docker-compose.prod.yml` (via `x-service`) runs with:
+- `read_only: true` and a `/tmp` `tmpfs` mount
+- `cap_drop: [ALL]` and `security_opt: [no-new-privileges:true]`
+- `pids_limit`, `mem_limit`, and `json-file` log rotation (`max-size` / `max-file`)
+
+`postgres` and `caddy` also set `no-new-privileges:true`, `pids_limit`, `mem_limit`, and log rotation.
+All limits can be overridden via environment variables:
+
+| Variable | Default | Applies to |
+|---|---|---|
+| `SERVICE_MEM_LIMIT` | `512m` | Node services (`x-service`) |
+| `SERVICE_PIDS_LIMIT` | `128` | Node services (`x-service`) |
+| `POSTGRES_MEM_LIMIT` | `1g` | `postgres` |
+| `POSTGRES_PIDS_LIMIT` | `256` | `postgres` |
+| `CADDY_MEM_LIMIT` | `256m` | `caddy` |
+| `CADDY_PIDS_LIMIT` | `128` | `caddy` |
+| `LOG_MAX_SIZE` | `10m` | All services (`json-file`) |
+| `LOG_MAX_FILE` | `5` | All services (`json-file`) |
+
 ## Replica Safety and Service Scaling
 
 | Service | Replicas Allowed | What Breaks If Doubled | Restart Behaviour | Code Trace |
